@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fixed-Priority Scheduler Lab</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="loginView" class="login-view">
+      <section class="login-card" aria-label="Login">
+        <div class="login-visual">
+          <div class="brand-lockup">
+            <span class="brand-mark">PI</span>
+            <div>
+              <p class="eyebrow">Preemptive real-time scheduler</p>
+              <h1>Fixed-Priority Scheduler Lab</h1>
+            </div>
+          </div>
+
+          <div class="preview-board" aria-hidden="true">
+            <div class="preview-header">
+              <span>Scheduler Preview</span>
+              <strong>t=20</strong>
+            </div>
+            <div class="preview-row">
+              <span>High</span>
+              <i class="preview-cell wait"></i>
+              <i class="preview-cell wait"></i>
+              <i class="preview-cell run high"></i>
+              <i class="preview-cell run high"></i>
+              <i class="preview-cell idle-cell"></i>
+            </div>
+            <div class="preview-row">
+              <span>Medium</span>
+              <i class="preview-cell run medium"></i>
+              <i class="preview-cell run medium"></i>
+              <i class="preview-cell idle-cell"></i>
+              <i class="preview-cell idle-cell"></i>
+              <i class="preview-cell idle-cell"></i>
+            </div>
+            <div class="preview-row">
+              <span>Low</span>
+              <i class="preview-cell run low"></i>
+              <i class="preview-cell run low"></i>
+              <i class="preview-cell lock"></i>
+              <i class="preview-cell lock"></i>
+              <i class="preview-cell run low"></i>
+            </div>
+          </div>
+
+          <div class="login-stats" aria-hidden="true">
+            <span><strong>3</strong> Protocols</span>
+            <span><strong>0</strong> Misses after fix</span>
+            <span><strong>CSV</strong> Export</span>
+          </div>
+        </div>
+
+        <form id="loginForm" class="login-form">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" />
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button type="submit">Login</button>
+          <p id="loginMessage" class="login-message" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+
+    <main id="appView" class="app-shell is-hidden">
+      <header class="app-topbar">
+        <div class="app-brand">
+          <span class="brand-mark small">PI</span>
+          <div>
+            <strong>Fixed-Priority Scheduler Lab</strong>
+            <span>Real-time scheduling analysis</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button
+            id="baselineBtn"
+            type="button"
+            class="status-chip"
+          >
+            Preemptive fixed-priority scheduler
+          </button>
+          <button id="liveBtn" type="button" class="status-chip accent-chip">Start live</button>
+          <button id="logoutBtn" type="button" class="logout-button">Logout</button>
+        </div>
+      </header>
+
+      <section class="control-panel" aria-label="Simulation controls">
+        <div class="hero-copy">
+          <p class="eyebrow">Preemptive real-time scheduler</p>
+          <h1>Fixed-Priority Scheduler Lab</h1>
+          <p class="hero-text">
+            Simulate a fixed-priority scheduler and compare how resource-sharing protocols affect blocking and completion time.
+          </p>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label for="protocol">Protocol</label>
+            <select id="protocol">
+              <option value="none">Fixed priority baseline</option>
+              <option value="inheritance">Fixed priority + inheritance</option>
+              <option value="ceiling">Fixed priority + ceiling</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="duration">Timeline length</label>
+            <input id="duration" type="range" min="12" max="30" value="20" />
+            <span id="durationValue">20 ticks</span>
+          </div>
+
+          <div class="button-row">
+            <button id="runBtn" type="button">Run simulation</button>
+            <button id="compareBtn" type="button" class="secondary">Compare all</button>
+            <button id="addTaskBtn" type="button" class="secondary">Add task</button>
+            <button id="resetBtn" type="button" class="secondary">Reset scenario</button>
+            <button id="exportBtn" type="button" class="secondary wide">Export CSV</button>
+          </div>
+          <p id="actionStatus" class="action-status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="summary-grid" aria-label="Simulation summary">
+        <article class="metric">
+          <span>Blocked ticks</span>
+          <strong id="blockedTicks">0</strong>
+        </article>
+        <article class="metric">
+          <span>Missed deadlines</span>
+          <strong id="missedDeadlines">0</strong>
+        </article>
+        <article class="metric">
+            <span>Top-priority finish</span>
+            <strong id="topPriorityFinish">-</strong>
+        </article>
+        <article class="metric">
+          <span>Worst response</span>
+          <strong id="worstResponse">-</strong>
+        </article>
+        <article class="metric">
+          <span>CPU utilization</span>
+          <strong id="cpuUtilization">-</strong>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <div class="timeline-stack">
+          <div class="panel timeline-panel">
+            <div class="panel-heading">
+              <h2>Execution Timeline</h2>
+              <span id="activeProtocol">Fixed priority</span>
+            </div>
+            <div id="timeline" class="timeline" aria-live="polite"></div>
+            <div class="legend" aria-label="Timeline legend">
+              <span><i class="task-high"></i> High</span>
+              <span><i class="task-medium"></i> Medium</span>
+              <span><i class="task-low"></i> Low</span>
+              <span><i class="blocked"></i> Blocked</span>
+              <span><i class="idle"></i> Idle</span>
+            </div>
+          </div>
+
+          <div class="panel event-panel">
+            <div class="panel-heading">
+              <h2>Scheduler Events</h2>
+              <span>Preemptions, locks, releases</span>
+            </div>
+            <div id="eventSummary" class="event-summary" aria-live="polite"></div>
+            <ol id="eventList" class="event-list" aria-live="polite"></ol>
+          </div>
+          <div class="panel task-panel">
+            <div class="panel-heading">
+              <h2>Editable Task Set</h2>
+              <span id="validationMessage">Changes update the simulator instantly</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Base priority</th>
+                  <th>Release</th>
+                  <th>Work</th>
+                  <th>CS start</th>
+                  <th>Critical section</th>
+                  <th>Deadline</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="taskTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="comparePanel" class="panel compare-panel">
+        <div class="panel-heading">
+          <h2>Protocol Comparison</h2>
+          <span>Lower blocked time and earlier finish are better</span>
+        </div>
+        <div id="comparison" class="comparison"></div>
+      </section>
+
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
